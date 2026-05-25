@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CTF Competition Platform</title>
+  <link rel="stylesheet" href="../static/CSS/style.css" />
+</head>
+
+<body>
+<div class="overlay">
+
+  <!-- HEADER -->
+  <div class="header">
+    <img src="../static/images/Zhonghui.png" alt="Zhonghui icon" class="zhonghuilogo">
+    <h1>CTF竞赛平台</h1>
+    {% if session.get('username') %}
+    <div class="user-profile">
+      <span class="username-display">欢迎, {{ session['username'] }}</span>
+      <a href="{{ url_for('logout') }}" class="logout-link">退出</a>
+    </div>
+    {% else %}
+      <a href="{{ url_for('login') }}" class="login-link">
+        登录：<img src="../static/images/user.png" alt="User icon">
+      </a>
+    {% endif %}
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- LEFT SIDEBAR -->
+    <div class="sidebar">
+
+      <!-- TIMER -->
+      <div class="panel">
+        <h2>竞赛时间剩余</h2>
+
+        <div class="timer">
+          <div class="time-box" id="hours">01</div>
+          <div class="colon">:</div>
+          <div class="time-box" id="minutes">30</div>
+          <div class="colon">:</div>
+          <div class="time-box" id="seconds">00</div>
+        </div>
+        <script>
+        let totalSeconds = 5400; // 1 hour 30 minutes
+
+        function updateTimer(){
+          
+          let hours = Math.floor(totalSeconds / 3600);
+          let minutes = Math.floor((totalSeconds % 3600) / 60);
+          let seconds = totalSeconds % 60;
+          
+          document.getElementById("hours").innerText =
+            String(hours).padStart(2,'0');
+          
+          document.getElementById("minutes").innerText =
+            String(minutes).padStart(2,'0');
+
+          document.getElementById("seconds").innerText =
+            String(seconds).padStart(2,'0');
+
+          if(totalSeconds > 0){
+            totalSeconds--;
+          }
+        }
+
+        updateTimer();
+
+        setInterval(updateTimer,1000);
+        </script>
+      </div>
+      <!-- SCORE -->
+      <div class="panel">
+        <h2>成绩详情</h2>
+        <div class="score-container">
+          <!-- LEFT IMAGE -->
+          <div class="score-image">
+            <img src="../static/images/Shield.png" alt="Shield icon">
+          </div>
+          <!-- RIGHT TEXT -->
+          <div class="score-info">
+            <div class="nowscore">当前得分</div>
+            <div class="score">{{ total_score }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>通知公告</h2>
+        <button class="refreshbtn" onclick="refreshNotice()">
+          <img src="../static/images/Reload.png" alt="Reload icon">
+        </button>
+        <div id="noticeContent">
+          Loading notices...
+        </div>
+        <script>
+        function refreshNotice() {
+          // Example: simulate new notice content
+          const notices = [
+            "Welcome to the CTF competition!",
+            "New challenge unlocked at 12:00",
+            "System maintenance at 18:00"
+          ];
+
+          const randomNotice = notices[Math.floor(Math.random() * notices.length)];
+
+          document.getElementById("noticeContent").innerHTML =
+            randomNotice + "<br><small>Updated: " + new Date().toLocaleTimeString() + "</small>";
+        }
+
+        // optional: auto load once
+        refreshNotice();
+        </script>
+      </div>
+
+      <!-- QUESTIONS -->
+      <div class="panel">
+        <h2>题目列表</h2>
+
+        <div class="question-grid">
+        {% for cid in challenge_order %}
+            {% set index = loop.index0 %}
+            {% if index == 0
+                  or challenge_order[index - 1] in session["solved"]
+                  or cid in session["solved"] %}
+                <button
+                    onclick="window.location.href='/challenge/{{ cid }}'">
+                    {{ cid }}
+                </button>
+            {% else %}
+                <button disabled>
+                    🔒
+                </button>
+            {% endif %}
+        {% endfor %}
+        </div>
+      </div>
+
+    </div>
+
+    <!-- CONTENT -->
+    <div class="content">
+
+      <div class="question-title">{{ challenge.title }}</div>
+
+      <div class="tag">{{ challenge.category }}</div>
+
+      <div class="question-text">
+        {{ challenge.description | safe }}
+      </div>
+
+      <div class="dropdown">
+        <select>
+          <option>展开靶机信息</option>
+          <option>Option 1</option>
+          <option>Option 2</option>
+        </select>
+      </div>
+
+      <form method="POST">
+        <input
+          type="text"
+          name="flag"
+          class="flag-input"
+          placeholder="请输入Flag"
+        >
+        <button type="submit" class="submit-btn">
+          提交
+        </button>
+      </form>
+      <div class="message">{{ message }}</div>
+      <div class="points">Points: {{ challenge.points }}</div>
+
+
+      <div class="bottom-buttons">
+
+      {% if previous_id %}
+        <button
+          class="nav-btn"
+          onclick="window.location.href='/challenge/{{ previous_id }}'"
+        >
+          Previous
+        </button>
+      {% endif %}
+
+      {% if solved and next_id %}
+        <button
+          class="nav-btn"
+          onclick="window.location.href='/challenge/{{ next_id }}'"
+        >
+          Next
+        </button>
+      {% endif %}
+    </div>
+
+  </div>
+
+</div>
+
+</body>
+</html>
